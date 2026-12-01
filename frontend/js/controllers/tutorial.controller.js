@@ -402,10 +402,15 @@ async function simularPaso(paso) {
       document.querySelector('[data-action="stats:aplicar"]')?.click();
       break;
     case 'demoComentar':
-    case 'demoFirmar':
-      document.querySelector('#listaIncidencias .incidencia-card')?.click();
+    case 'demoFirmar': {
+      // Sin reportes en el municipio no hay tarjeta que abrir: un modal vacío
+      // confundiría más que ayudar.
+      const tarjeta = document.querySelector('#listaIncidencias .incidencia-card');
+      if (!tarjeta) break;
+      tarjeta.click();
       modalesSimulados.add('modalDetalle');
       break;
+    }
     default:
       break;
   }
@@ -440,12 +445,23 @@ function restaurarSimulacion() {
   demoInformeSelector?.limpiar();
 }
 
+/** Demos que necesitan una incidencia visible en la lista para tener sentido. */
+const DEMOS_CON_INCIDENCIA = new Set(['demoComentar', 'demoFirmar', 'demoCerrarDetalle']);
+
 function pasoDisponible(paso, rol) {
   if (!paso) return false;
   if (paso.soloAnonimo && rol !== 'anonimo') return false;
   if (Array.isArray(paso.soloRoles) && !paso.soloRoles.includes(rol)) return false;
   if (paso.permiso && !sesion.puede(paso.permiso)) return false;
   if (paso.simulacion?.soloAdmin && !sesion.esAdmin()) return false;
+  // Un municipio recién abierto no tiene reportes: esos pasos se saltan igual
+  // que los que apuntan a un elemento que no está en pantalla.
+  if (
+    DEMOS_CON_INCIDENCIA.has(paso.simulacion?.tipo) &&
+    !document.querySelector('#listaIncidencias .incidencia-card')
+  ) {
+    return false;
+  }
   return Boolean(paso.simulacion || !paso.objetivo || document.querySelector(paso.objetivo));
 }
 

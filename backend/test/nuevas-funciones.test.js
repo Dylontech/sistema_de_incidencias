@@ -286,6 +286,17 @@ describe('Historial de notificaciones y folios', () => {
     const historial = await cuenta.api.get('/api/notificaciones/historial?texto=Comentario');
     assert.equal(historial.status, 200);
     assert.ok(historial.body.notificaciones.some((n) => n.id === aviso.id));
+    assert.ok(historial.body.eventos.some((evento) => evento.evento === 'reparacion_validada'));
+
+    const dia = new Date(aviso.fecha).toISOString().slice(0, 10);
+    const historialDelDia = await cuenta.api.get(
+      `/api/notificaciones/historial?desde=${dia}&hasta=${dia}`
+    );
+    assert.equal(historialDelDia.status, 200);
+    assert.ok(
+      historialDelDia.body.notificaciones.some((n) => n.id === aviso.id),
+      'El filtro hasta debe incluir todas las notificaciones de ese día'
+    );
 
     const restaurado = await cuenta.api.patch(`/api/notificaciones/${aviso.id}/restaurar`, {});
     assert.equal(restaurado.status, 200);

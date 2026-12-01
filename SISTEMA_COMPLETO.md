@@ -540,9 +540,9 @@ Controles adicionales: filtros `#filterText`, `#filterEstado`, `#filterTipo`, `#
 | `modalImportar` | Importar respaldo anterior. | `admin` | `reportes:abrirImportar` |
 | `modalDenuncia` | Denunciar contenido. | Sesión | Menú de la incidencia |
 | `modalModeracion` | Ocultar, advertir o suspender. | `moderar` | `moderacion:ver` |
-| `modalNotifConfig` | Preferencias de avisos por evento. | `configurar_notificaciones` | `notificaciones:configurar` |
+| `modalNotifConfig` | Preferencias de avisos por evento; «Heredar» elimina la sobrescritura personal. | `configurar_notificaciones` | `notificaciones:configurar` |
 | `modalFolios` | Consulta de folios y trámites. | Sesión | `folios:abrir` |
-| `modalHistorialNotif` | Historial de avisos archivados. | Sesión | `notificaciones:historial` |
+| `modalHistorialNotif` | Historial paginado; filtra por texto, fechas inclusivas y cualquier evento del catálogo. | Sesión | `notificaciones:historial` |
 | `modalTicketAdmin` | Modal heredado de gestión de un ticket; la bandeja nueva vive en `modalTickets`. | `atender_tickets` | Pestaña Tickets |
 | `modalClave` | Generar clave con territorio, permisos, cupo obligatorio y vencimiento. | `crear_claves` | `claves:abrir` |
 | `modalClaveGenerada` | Mostrar la clave recién creada. | `crear_claves` | Tras `claves:guardar` |
@@ -694,6 +694,11 @@ Enlaces profundos relevantes:
 - La guía `reportar` tiene cinco pasos numerados: descripción, detalle, ubicación, evidencia
   y envío. Su demo abre y reabre el formulario con
   `[data-action="incidencias:reportar"]` y cierra el modal durante la selección del mapa.
+  El paso final mantiene abierto `modalIncidencia` para enfocar «Enviar reporte»; no envía
+  ni guarda datos.
+- Los pasos con `demoComentar`, `demoFirmar` o `demoCerrarDetalle` requieren una tarjeta en
+  `#listaIncidencias`: se omiten cuando el municipio no tiene reportes y nunca abren un
+  `modalDetalle` vacío.
 - Al añadir una vista o pestaña, valorar una guía nueva y registrarla en la enciclopedia.
 
 ## 5. Catálogo de acciones
@@ -1123,6 +1128,8 @@ Reglas:
 - `roles: []` exige `paraUsuarios`; sin destinatarios no hay aviso.
 - `claveDedupe` evita duplicados por usuario.
 - En simulación no se envía correo ni SSE real.
+- `GET /api/notificaciones/historial` también entrega el catálogo `{evento, etiqueta}` para poblar el filtro sin mantener una lista duplicada en la interfaz; `hasta=AAAA-MM-DD` incluye todo ese día.
+- En `PUT /api/notificaciones/preferencias`, un canal vacío elimina la sobrescritura personal y vuelve a heredar la configuración global o del catálogo.
 - Los eventos con enlace usan `panel`, `solicitud`, `baja`, `password`, `alta`, `reporte` o
   `reclamacion` para abrir el registro exacto.
 
@@ -1783,6 +1790,8 @@ priorizarlos.
 
 | Fecha | Cambio |
 |---|---|
+| 2026-11-30 | La demo de reporte mantiene `modalIncidencia` abierto en el paso final para enfocar «Enviar reporte» sin enviar datos; las demos que abren un reporte se omiten cuando el municipio no tiene incidencias. |
+| 2026-11-30 | Historial de avisos con catálogo completo e intervalo de fechas inclusivo; «Heredar» elimina el canal personal sobrescrito. |
 | 2026-11-24 | Correcciones de identidad anónima, concurrencia de incidencias, idempotencia, conservación de cola offline y validación de origen/IPC en Electron. |
 | 2026-10-31 | Creación del documento: diagramas, inventarios de vistas y acciones, permisos, flujos, reglas de migraciones, módulos, permisos, roles, vistas y CRUD, puerta de decisión, ideas descartadas y backlog. |
 

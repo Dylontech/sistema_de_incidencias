@@ -200,7 +200,7 @@ export function leerConfig() {
   const selector = $('notifMunicipios');
   const eventos = {};
   document.querySelectorAll('#notifEventosLista select[data-evento]').forEach((select) => {
-    if (select.value) eventos[select.dataset.evento] = select.value;
+    eventos[select.dataset.evento] = select.value;
   });
   return {
     modo: modoSeleccionado(),
@@ -256,7 +256,26 @@ function etiquetaCanal(canal) {
 
 /* --------------------------- historial de avisos ------------------------- */
 
-export function renderHistorial({ notificaciones = [], total = 0, pagina = 1, limite = 30 } = {}) {
+export function renderHistorial({
+  notificaciones = [],
+  total = 0,
+  pagina = 1,
+  limite = 30,
+  eventos = []
+} = {}) {
+  const filtroEvento = $('historialNotifEvento');
+  if (filtroEvento && Array.isArray(eventos)) {
+    const seleccionado = filtroEvento.value;
+    filtroEvento.innerHTML = [
+      '<option value="">Todos</option>',
+      ...eventos.map(
+        ({ evento, etiqueta }) =>
+          `<option value="${esc(evento)}">${esc(etiqueta || evento)}</option>`
+      )
+    ].join('');
+    filtroEvento.value = eventos.some(({ evento }) => evento === seleccionado) ? seleccionado : '';
+  }
+
   const contenedor = $('historialNotifLista');
   if (!contenedor) return;
   if (!notificaciones.length) {

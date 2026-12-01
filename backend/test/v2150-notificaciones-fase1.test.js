@@ -102,6 +102,31 @@ describe('V2.15.0 Fase 1: eventos y canal de notificación', () => {
       !(await notificacionesDe(soporte)).some((n) => n.evento === 'ticket_asignado'),
       'El canal correo no debe crear fila in-app'
     );
+
+    const heredadas = await soporte.put('/api/notificaciones/preferencias').send({
+      eventos: { ticket_asignado: '' }
+    });
+    assert.equal(heredadas.status, 200, JSON.stringify(heredadas.body));
+    assert.equal(
+      Object.hasOwn(heredadas.body.preferencias.eventos, 'ticket_asignado'),
+      false,
+      'Heredar debe quitar el canal personal guardado'
+    );
+
+    const segundoTicket = await ciudadano.api.post('/api/tickets').send({
+      asunto: 'Prueba de canal heredado',
+      cuerpo: 'El aviso debe volver a la campana al heredar la configuración.',
+      prioridad: 'media'
+    });
+    assert.equal(segundoTicket.status, 201, JSON.stringify(segundoTicket.body));
+    const segundoAsignado = await admin
+      .patch(`/api/tickets/${segundoTicket.body.ticket.id}/asignacion`)
+      .send({ asignadoA: username, nota: 'Prueba de herencia' });
+    assert.equal(segundoAsignado.status, 200, JSON.stringify(segundoAsignado.body));
+    assert.ok(
+      (await notificacionesDe(soporte)).some((n) => n.evento === 'ticket_asignado'),
+      'Al heredar, el canal debe volver al valor del sistema'
+    );
   });
 
   test('cambiar la contraseña avisa al titular y genera alerta de seguridad', async () => {

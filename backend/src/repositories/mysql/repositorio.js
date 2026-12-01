@@ -2100,6 +2100,14 @@ export class RepositorioMysql {
     return { usuarioId, evento, canal };
   }
 
+  async eliminarPreferenciaEvento(usuarioId, evento) {
+    const eliminadas = await this.knex('preferencia_eventos').where({
+      usuario_id: usuarioId,
+      evento
+    }).del();
+    return eliminadas > 0;
+  }
+
   async configuracionNotificacion(evento) {
     const fila = await this.knex('configuracion_notificaciones').where({ evento }).first();
     return this.#aConfiguracion(fila);

@@ -72,7 +72,10 @@ export const GUIA_TUTORIALES = [
       paso('#incDescripcion', 'Paso 2: explica el detalle', 'Añade referencias claras para que el personal pueda localizar el problema.', 'auto', { tipo: 'demoReportar' }),
       paso('#map', 'Paso 3: elige la ubicación en el mapa', 'Al pulsar «Elegir en el mapa» el formulario se oculta para que puedas tocar el punto. La demo cierra el modal para mostrarte el mapa.', 'dentro-abajo', { tipo: 'demoReportarMapa' }),
       paso('#incFirmaBox', 'Paso 4: firma y evidencia', 'Al volver al formulario decides si firmas con tu nombre o publicas como anónimo, y puedes adjuntar fotografías.', 'auto', { tipo: 'demoReportarReabrir' }),
-      paso('[data-action="incidencias:guardar"]', 'Paso 5: envía el reporte', 'El botón Enviar reporte solo se usa cuando la ubicación y los datos están completos. Sin conexión, se conserva en este dispositivo y se envía cuando vuelvas con la misma identidad. Un fallo del servidor no borra el pendiente. En esta demo no se guarda nada.', 'abajo')
+      {
+        ...paso('[data-action="incidencias:guardar"]', 'Paso 5: envía el reporte', 'El botón Enviar reporte solo se usa cuando la ubicación y los datos están completos. Sin conexión, se conserva en este dispositivo y se envía cuando vuelvas con la misma identidad. Un fallo del servidor no borra el pendiente. En esta demo no se guarda nada.', 'abajo'),
+        contexto: { vista: 'app', modal: 'modalIncidencia' }
+      }
     ]
   },
   {
@@ -130,7 +133,7 @@ export const GUIA_TUTORIALES = [
     roles: CON_CUENTA,
     pasos: [
       paso('[data-action="notificaciones:toggle"]', 'Abre la campana', 'Cada aviso abre su origen: incidencia, ticket, mensaje o contacto.', 'abajo', { tipo: 'demoNotificaciones' }),
-      paso('[data-action="notificaciones:historial"]', 'Historial', 'Archivar no borra: puedes buscar por texto, evento o fecha y restaurar el aviso.', 'abajo', { tipo: 'demoNotificaciones', historial: true })
+      paso('[data-action="notificaciones:historial"]', 'Historial', 'Archivar no borra: puedes buscar por texto, cualquiera de los eventos del sistema o por fechas inclusivas y restaurar el aviso.', 'abajo', { tipo: 'demoNotificaciones', historial: true })
     ]
   },
   {

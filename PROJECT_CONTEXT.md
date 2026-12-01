@@ -2,7 +2,7 @@
 
 > Documento vivo. **Cada cambio en esquema, rutas, servicios, roles, permisos, configuración, eventos o flujos de interfaz debe actualizar este archivo antes de considerarse terminado.**
 >
-> Última actualización: 2026-11-11 · Versión del documento: 2.17.0 · Estado: V2.17.0 completada (red vial poligonal real, semáforo con degradado, importación KML/GeoJSON/OSM y auditoría con filtros/informes). Suite JSON 526/526; MySQL dirigido del archivo nuevo 5/5.
+> Última actualización: 2026-11-30 · Versión del documento: 2.17.0 · Estado: V2.17.0 completada (red vial poligonal real, semáforo con degradado, importación KML/GeoJSON/OSM y auditoría con filtros/informes).
 
 ## 1. Qué es este sistema
 
@@ -118,6 +118,8 @@ Procesos de fondo:
 
 Vista limpia del mapa: el botón junto a Información conserva la barra superior, oculta el sidebar y los controles adicionales, y activa Satélite. Mantiene el selector de capas, Estado de calles y Reportar. Al salir restaura la capa y el sidebar anteriores; Menú sale del modo y abre el sidebar. El modo no persiste al recargar.
 
+El historial de la campana recibe del servidor el catálogo de eventos para construir su filtro completo. Los límites de fecha son inclusivos; en las preferencias personales, dejar un evento en «Heredar del sistema» elimina el canal sobrescrito.
+
 | Capa | Carpeta | Responsabilidad |
 |---|---|---|
 | Core | `frontend/js/core/` | API, sesión, store, delegación, modales, SSE, offline, consentimiento. |
@@ -195,6 +197,9 @@ La capa Bento es solo presentación: no añade ni renombra IDs, `data-*`, permis
 **Tutoriales tras Bento (2026-11-09):** los pasos de la bienvenida y las guías de reporte usan anclajes semánticos (`#sidebarFilters` y `data-action="incidencias:reportar"`) en lugar de clases visuales genéricas. La guía de capas enfoca `.mapa-capas` y sus botones, y las notificaciones enfocan el botón de campana, no `#notif-badge`, porque el badge se oculta cuando no hay avisos. La clave de autoapertura pasó a `inc_tutorial_bienvenida_v2` para que la corrección llegue a dispositivos que ya completaron la versión anterior; `backend/test/v2-ui.test.js` protege estos contratos.
 
 **Guía de reporte (2026-11-10):** la demo abre el formulario mediante la acción registrada `incidencias:reportar` y la guía muestra cinco pasos numerados, incluyendo la apertura y descripción en el primer paso. La transición de ubicación cierra el modal y el paso de firma lo reabre sin duplicar la apertura.
+En el paso final, el modal de reporte permanece abierto para que el foco señale «Enviar reporte»; la demo no envía ni guarda datos.
+
+**Tutoriales sin datos (2026-11-30):** los pasos cuyo `simulacion.tipo` es `demoComentar`, `demoFirmar` o `demoCerrarDetalle` necesitan una tarjeta en `#listaIncidencias`. Si el municipio no tiene reportes se descartan en `pasoDisponible()`, y la demo tampoco abre `modalDetalle` vacío. Así la guía nunca promete un detalle inexistente.
 
 ## 4. Roles y permisos
 
@@ -336,6 +341,7 @@ Migraciones actuales: `001`–`020`, `022`–`036`, `20260929_crear_configuracio
 ### Notificaciones
 - `notificaciones`, `configuracion_notificaciones`, `preferencias_notificacion`, `preferencia_eventos`, `preferencia_municipios`.
 - V2.2: `archivada_en`, `eliminada_en`, `simulado`, `simulacion_id`.
+- `preferencia_eventos` solo conserva sobrescrituras explícitas; «Heredar» elimina la fila personal para usar el canal global o el del catálogo.
 
 ### Moderación y tickets
 - `denuncias`, columnas de ocultamiento/suspensión.
@@ -387,7 +393,7 @@ Migraciones actuales: `001`–`020`, `022`–`036`, `20260929_crear_configuracio
 - Auditoría V2.16.0: `GET /api/admin/auditoria` acepta `metodo`, `username`, `accion`, `desde` y `hasta`; las fechas usan `AAAA-MM-DD` y un rango invertido responde 400. `GET /api/admin/auditoria/informe?formato=pdf|csv` genera el informe con esos filtros.
 - `GET/POST /api/incidencias/:id/comentarios` y `DELETE .../:comentarioId` (V2.2; V2.11.8). Solo cuentas registradas. El `POST` acepta `{ texto, adjuntos }`; mientras dura la espera anti-spam responde 409 con `detalles[{ campo: 'reintentarEn' }]`. `GET /api/incidencias/:id` expone `permisos.comentario = { puede, codigo, esperaSegundos, motivo }` para que la interfaz deshabilite el envío antes de subir una imagen.
 - `POST /api/incidencias/:id/firmas`, `PATCH .../meta-firmas`, `GET .../firmas/export` (V2.2).
-- `GET/POST /api/notificaciones` y preferencias.
+- `GET /api/notificaciones`; `GET /api/notificaciones/historial` pagina y filtra por evento, texto y fechas inclusivas, y devuelve el catálogo completo `{evento, etiqueta}` para el selector. `GET/PUT /api/notificaciones/preferencias` permite restablecer un canal a «Heredar» enviando el valor vacío para ese evento.
 - `GET /api/folios/mios`, `/api/folios/:folio` (V2.2).
 - `GET/POST /api/tickets`, `/mensajes`, `/contacto`, `/sugerencias`.
 - V2.13.0: `GET /api/tickets/staff` exige `atender_tickets` (no `ver_usuarios`) y devuelve solo `{id, username, nombre, rol}` del personal activo que puede atender; se declara antes de `GET /api/tickets/:id`. `GET /api/tickets/:id` añade `transiciones` y `acciones` (`responder`, `asignar`, `prioridad`, `cerrar`, `reabrir`) y mantiene `cuerpo`. `GET /soporte` y `GET /soporte.html` responden 302 a `/?ticket=…` o `/?tickets=1`; `folios.service` genera `/?ticket=…`. `tickets.service.dentroDelAlcance` resuelve el estado del municipio para no permitir tickets de otro estado.
@@ -461,6 +467,7 @@ Reglas:
 - Los eventos de reparación no dirigidos a una cuadrilla concreta usan roles de coordinación; si el alcance no coincide con el municipio de la incidencia, el aviso no se entrega.
 - Si el evento está desactivado en `configuracion_notificaciones`, no se emite.
 - Se aplican roles, alcance y preferencias por usuario.
+- El historial expone el catálogo de eventos y trata `hasta=AAAA-MM-DD` como el día completo; una preferencia de evento vacía elimina la sobrescritura y vuelve a heredar la configuración global.
 - V2.9.5: si la cuenta tiene una sesión abierta con clave, el aviso también debe caer dentro de los municipios permitidos para esa clave (`clave_notificacion_municipios`). Revocar los avisos de la clave no cierra la sesión ni invalida la clave.
 - `claveDedupe` evita duplicados por usuario.
 - SSE solo se emite si se creó una fila nueva.
@@ -626,6 +633,18 @@ Al cambiar cualquiera de estos elementos, actualizar la sección correspondiente
 Un cambio no se considera terminado si este archivo no refleja el estado real.
 
 ## 13. Changelog
+
+### 2026-11-30 — Correcciones del historial y preferencias de notificaciones
+
+- El filtro `hasta` incluye el día completo; el historial obtiene el selector de eventos del catálogo vigente.
+- «Heredar del sistema» elimina la preferencia personal del evento y restaura el canal efectivo global.
+- Pruebas de regresión para rango inclusivo, catálogo completo y herencia del canal, reutilizables con los drivers JSON y MySQL.
+
+### 2026-11-30 — Corrección visual de la guía de reporte y demos sin datos
+
+- El paso final de «Reportar una incidencia» conserva abierto el formulario de demostración para resaltar «Enviar reporte» sin enviar datos.
+- Las demos que abren un reporte (`demoComentar`, `demoFirmar`, `demoCerrarDetalle`) se saltan cuando el municipio no tiene incidencias y ya no abren un `modalDetalle` vacío.
+- La prueba de interfaz protege el contexto del último paso y el filtrado por datos; recorrido manual de las cinco guías disponibles para sesión anónima (Primeros pasos, Reportar, Comentar, Capas y Crear cuenta).
 
 ### 2026-11-25 — Vista limpia del mapa
 

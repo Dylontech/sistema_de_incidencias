@@ -195,6 +195,7 @@
  * @property {(userKey:string) => Promise<number>} marcarNotificacionesLeidas
  * @property {(id:string) => Promise<boolean>} eliminarNotificacion
  * @property {() => Promise<number>} borrarNotificaciones
+ * @property {(usuarioId:string, evento:string) => Promise<boolean>} eliminarPreferenciaEvento
  * @property {(denuncia:Denuncia) => Promise<Denuncia>} crearDenuncia
  * @property {(id:string) => Promise<Denuncia|null>} denunciaPorId
  * @property {(filtros:FiltrosDenuncias) => Promise<Denuncia[]>} denunciasDe
@@ -332,6 +333,7 @@ export const METODOS_REQUERIDOS = [
   'borrarNotificaciones',
   'preferenciasEventosDe',
   'guardarPreferenciaEvento',
+  'eliminarPreferenciaEvento',
   'configuracionNotificacion',
   'configuracionesNotificacion',
   'guardarConfiguracionNotificacion',

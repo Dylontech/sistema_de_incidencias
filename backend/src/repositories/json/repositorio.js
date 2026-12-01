@@ -1182,6 +1182,13 @@ export class RepositorioJson {
     });
   }
 
+  async eliminarPreferenciaEvento(usuarioId, evento) {
+    return this.almacen.transaccion('preferencia_eventos', [], (lista) => {
+      const datos = lista.filter((fila) => fila.usuarioId !== usuarioId || fila.evento !== evento);
+      return { datos, resultado: datos.length !== lista.length };
+    });
+  }
+
   async configuracionNotificacion(evento) {
     const lista = await this.almacen.leer('configuracion_notificaciones', []);
     return lista.find((c) => c.evento === evento) || null;

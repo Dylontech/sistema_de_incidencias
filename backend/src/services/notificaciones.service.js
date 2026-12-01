@@ -58,18 +58,30 @@ export async function eliminar(repositorio, usuario, id) {
 
 /** Historial paginado, incluye archivadas. */
 export async function historial(repositorio, usuario, filtros = {}) {
+  const eventos = catalogoEventos().map(({ evento, etiqueta }) => ({ evento, etiqueta }));
   if (usuario?.rol === 'anonimo') {
-    return { notificaciones: [], total: 0, pagina: 1, limite: 30 };
+    return { notificaciones: [], total: 0, pagina: 1, limite: 30, eventos };
   }
-  return repositorio.notificacionesHistorial(usuario.userKey, {
-    pagina: Number(filtros.pagina) || 1,
-    limite: Number(filtros.limite) || 30,
-    evento: filtros.evento || null,
-    desde: filtros.desde || null,
-    hasta: filtros.hasta || null,
-    texto: filtros.texto || '',
-    incluirArchivadas: filtros.incluirArchivadas !== false
-  });
+  return {
+    ...(await repositorio.notificacionesHistorial(usuario.userKey, {
+      pagina: Number(filtros.pagina) || 1,
+      limite: Number(filtros.limite) || 30,
+      evento: filtros.evento || null,
+      desde: filtros.desde || null,
+      hasta: hastaInclusivo(filtros.hasta),
+      texto: filtros.texto || '',
+      incluirArchivadas: filtros.incluirArchivadas !== false
+    })),
+    eventos
+  };
+}
+
+function hastaInclusivo(valor) {
+  if (typeof valor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) return valor || null;
+  const inicio = new Date(`${valor}T00:00:00.000Z`);
+  if (Number.isNaN(inicio.getTime()) || inicio.toISOString().slice(0, 10) !== valor) return valor;
+  inicio.setUTCDate(inicio.getUTCDate() + 1);
+  return new Date(inicio.getTime() - 1).toISOString();
 }
 
 export async function archivar(repositorio, usuario, id) {
@@ -165,22 +177,21 @@ export async function guardarPreferencias(repositorio, usuario, datos = {}) {
     }
   }
 
-  // Canales por tipo de aviso: solo eventos conocidos y canales válidos.
+  // Solo se guardan canales válidos de eventos conocidos; vacío borra la sobrescritura.
   const eventos = datos.eventos && typeof datos.eventos === 'object' ? datos.eventos : {};
-  const canales = {};
-  for (const [evento, canal] of Object.entries(eventos)) {
-    if (!eventoValido(evento)) continue;
-    if (!CANALES_NOTIFICACION.includes(canal)) continue;
-    canales[evento] = canal;
-  }
 
   const guardadas = await repositorio.guardarPreferencias(usuario.id, {
     modo,
     porCorreo: datos.porCorreo === true,
     municipios
   });
-  for (const [evento, canal] of Object.entries(canales)) {
-    await repositorio.guardarPreferenciaEvento(usuario.id, evento, canal);
+  for (const [evento, canal] of Object.entries(eventos)) {
+    if (!eventoValido(evento)) continue;
+    if (canal === '') {
+      await repositorio.eliminarPreferenciaEvento(usuario.id, evento);
+    } else if (CANALES_NOTIFICACION.includes(canal)) {
+      await repositorio.guardarPreferenciaEvento(usuario.id, evento, canal);
+    }
   }
 
   return {

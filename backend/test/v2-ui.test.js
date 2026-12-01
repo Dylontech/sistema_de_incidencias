@@ -564,9 +564,23 @@ describe('V2.4/V2.5: accesos, informes, tickets y accesibilidad', () => {
     assert.ok(tipos.includes('demoReportar'));
     assert.ok(tipos.includes('demoReportarMapa'));
     assert.ok(tipos.includes('demoReportarReabrir'));
+    assert.deepEqual(guia.pasos[4].contexto, { vista: 'app', modal: 'modalIncidencia' });
     const controlador = leer('js/controllers/tutorial.controller.js');
     assert.match(controlador, /querySelector\('\[data-action="incidencias:reportar"\]'\)\?\.click\(\)/);
     assert.doesNotMatch(controlador, /simulacion\.tipo[\s\S]{0,500}\.fab\.primary/);
+  });
+
+  test('las demos que abren un reporte se saltan cuando el municipio no tiene reportes', () => {
+    const controlador = leer('js/controllers/tutorial.controller.js');
+    assert.match(
+      controlador,
+      /DEMOS_CON_INCIDENCIA = new Set\(\['demoComentar', 'demoFirmar', 'demoCerrarDetalle'\]\)/
+    );
+    assert.match(
+      controlador,
+      /DEMOS_CON_INCIDENCIA\.has\(paso\.simulacion\?\.tipo\)[\s\S]{0,160}#listaIncidencias \.incidencia-card/
+    );
+    assert.match(controlador, /case 'demoComentar':[\s\S]{0,320}if \(!tarjeta\) break;/);
   });
 
   test('los tutoriales de informes y tickets usan sus modales y no navegan fuera', async () => {
