@@ -6,13 +6,28 @@
  * color del semáforo. No se dibujan uniones heurísticas entre incidencias.
  */
 import { $, esc, aplicarEstilosDinamicos } from '../core/utils.js';
-import { anillosDe } from '../core/geocerca.js';
+import { sesion } from '../core/session.js';
 
 let mapa = null;
 let grupo = null;
 let visible = false;
-let ultimosDatos = null;
-let ultimasZonas = [];
+let revision = 0;
+
+function sincronizarBotones() {
+  for (const [id, etiqueta] of [
+    ['btnVialidades', 'estado de calles'],
+    ['btnCallesMenu', 'calles remarcadas'],
+    ['btnCallesMapa', 'estado de las vialidades']
+  ]) {
+    const boton = $(id);
+    const accion = `${visible ? 'Ocultar' : 'Ver'} ${etiqueta}`;
+    boton?.setAttribute('aria-pressed', String(visible));
+    boton?.setAttribute('aria-label', accion);
+    boton?.setAttribute('title', accion);
+    const texto = $(`${id}Texto`);
+    if (texto) texto.textContent = accion;
+  }
+}
 
 function crearGrupo() {
   if (!mapa) return null;
@@ -21,7 +36,7 @@ function crearGrupo() {
 }
 
 function etiqueta(via, segmento = null) {
-  const indice = segmento?.indice ?? via.indice;
+  const indice = (segmento || via).indice;
   const estado = segmento?.etiqueta || via.etiqueta || 'Sin datos';
   const total = segmento?.total ?? via.total ?? 0;
   const fuente = String(via.fuente || '').toLowerCase();
@@ -39,6 +54,25 @@ function etiqueta(via, segmento = null) {
 
 function agregarTooltip(capa, via, segmento = null) {
   capa.bindTooltip(etiqueta(via, segmento), { sticky: true });
+  capa.bindPopup(() => {
+    const estado = segmento || via;
+    const ids = estado.incidenciaIds || [];
+    return `${etiqueta(via, segmento)}<p>${esc(String(estado.activas ?? 0))} activas ·
+      ${esc(String(estado.peligrosasActivas ?? 0))} peligrosas activas ·
+      ${esc(String(estado.resueltas ?? 0))} resueltas</p>
+      ${ids.length ? `<details><summary>Consultar ${ids.length} incidencia(s)</summary>
+        <ul class="estado-calles-reportes">${ids.map((id, indice) => `<li><button class="btn btn-sm btn-outline"
+          data-action="detalle:abrir" data-id="${esc(id)}">Ver incidencia ${indice + 1}</button></li>`).join('')}</ul></details>` : ''}`;
+  });
+  // Deja espacio para el detalle del tramo, especialmente en pantallas estrechas.
+  capa.on('popupopen', () => {
+    const leyenda = $('legendVialidades');
+    if (leyenda) leyenda.hidden = true;
+  });
+  capa.on('popupclose', () => {
+    const leyenda = $('legendVialidades');
+    if (leyenda) leyenda.hidden = !visible;
+  });
   capa.options.interactive = true;
 }
 
@@ -46,8 +80,8 @@ function agregarPoligono(contenedor, geometria, via, segmento = null) {
   const color = segmento?.color || via.color || '#94a3b8';
   const capa = L.geoJSON(geometria, {
     style: () => ({
-      color: '#0f172a',
-      weight: 0.9,
+      color,
+      weight: 2,
       opacity: 0.9,
       fillColor: color,
       fillOpacity: 0.9
@@ -128,31 +162,6 @@ function pintarTramos(datos) {
   });
 }
 
-function pintarZonas(datos, zonas = []) {
-  const capa = crearGrupo();
-  if (!capa || !zonas.length) return;
-  const calor = new Map((datos?.zonas || []).map((zona) => [String(zona.zonaId || zona.nombre), zona]));
-  zonas.forEach((zona) => {
-    const puntaje = calor.get(String(zona.id)) || calor.get(String(zona.nombre));
-    if (!puntaje || puntaje.indice === null || puntaje.indice === undefined) return;
-    const poligono = L.polygon(anillosDe(zona.poligono), {
-      color: puntaje.color,
-      fillColor: puntaje.color,
-      fillOpacity: 0.16,
-      weight: 1,
-      opacity: 0.55
-    });
-    poligono.bindTooltip(
-      `<strong>${esc(puntaje.nombre || zona.nombre)}</strong><br>
-       ${esc(puntaje.etiqueta)} · ${esc(String(puntaje.indice))}/100 · ${esc(
-         String(puntaje.total || 0)
-       )} reporte(s)`,
-      { sticky: true }
-    );
-    capa.addLayer(poligono);
-  });
-}
-
 function rangosDeEscala(escala = []) {
   const niveles = [...escala].sort((a, b) => Number(a.desde) - Number(b.desde));
   return niveles.map((nivel, indice) => ({
@@ -165,22 +174,27 @@ function pintarLeyenda(datos) {
   const contenedor = $('legendVialidades');
   if (!contenedor) return;
   if (!datos) {
-    contenedor.innerHTML = '<div class="u-fs-11px u-suave">Enciende la capa para ver la red vial real.</div>';
+    contenedor.innerHTML = '<div class="u-fs-11px u-suave">Activa la vista para consultar el estado de calles.</div>';
     return;
   }
   const resumen = datos.resumen || {};
   const escala = datos.escala || [];
   const aviso = datos.sinRedReal
     ? `<div class="campo-nota u-texto-rojo u-mb-6">${esc(
-        datos.aviso || 'No hay red vial real importada para este municipio.'
+        datos.aviso || 'No hay trazados de calles disponibles para este municipio.'
       )}</div>`
     : '';
-  contenedor.innerHTML = `${aviso}
+  const administrar = datos.sinRedReal && sesion.puede('gestionar_vialidades')
+    ? '<button class="btn btn-sm btn-outline" data-action="mapa:callesAdministrar">Administrar trazados</button>' : '';
+  contenedor.innerHTML = `${aviso}${administrar}
+    <details class="estado-calles-leyenda"><summary>Colores y actualización</summary>
+    <p class="campo-nota">Según los filtros actuales. Pulsa una calle para consultar sus incidencias.</p>
+    <div class="legend-item"><div class="legend-color" data-fondo="${esc(datos.colorSinDatos || '#94a3b8')}"></div>Gris · sin reportes</div>
     ${rangosDeEscala(escala)
       .map(
         (nivel) => `<div class="legend-item">
           <div class="legend-color" data-fondo="${esc(nivel.color)}"></div>
-          ${esc(nivel.etiqueta)} · ${esc(String(nivel.desde))}–${esc(String(nivel.hasta))}
+          ${nivel.estado === 'bueno' ? 'Verde · sin incidencias activas' : `${esc(nivel.etiqueta)} · ${esc(String(nivel.desde))}–${esc(String(nivel.hasta))}`}
         </div>`
       )
       .join('')}
@@ -188,20 +202,20 @@ function pintarLeyenda(datos) {
       ${esc(String(resumen.vias || 0))} vialidad(es) reales ·
       ${esc(String(resumen.conReportes || 0))} con reportes ·
       ${esc(String(resumen.sinReportes || 0))} sin reportes ·
-      ${esc(String(resumen.criticas || 0))} crítica(s)
-    </div>`;
+      ${esc(String(resumen.criticas || 0))} crítica(s) ·
+      ${esc(String(resumen.noAsociadas || 0))} reporte(s) sin calle asociada
+    </div>
+    <div class="campo-nota">${datos.calculadoEn
+      ? `Calculado: ${esc(new Date(datos.calculadoEn).toLocaleString('es-MX'))}`
+      : 'Vista de simulación'}</div></details>`;
   aplicarEstilosDinamicos(contenedor);
 }
 
 /** Dibuja los datos recibidos del endpoint y actualiza la leyenda. */
-export function dibujar(datos, zonas = []) {
-  ultimosDatos = datos;
-  ultimasZonas = zonas;
+export function dibujar(datos) {
   const capa = crearGrupo();
   if (!capa) return;
   capa.clearLayers();
-  // Las zonas van primero para que el semáforo vial quede encima.
-  pintarZonas(datos, zonas);
   pintarTramos(datos);
   pintarLeyenda(datos);
   if (visible && !mapa.hasLayer(capa)) capa.addTo(mapa);
@@ -211,9 +225,13 @@ export function dibujar(datos, zonas = []) {
 export function alternar() {
   if (!mapa) return { visible: false, necesitaDatos: false };
   const capa = crearGrupo();
+  revision += 1;
   visible = !visible;
+  sincronizarBotones();
+  const leyenda = $('legendVialidades');
+  if (leyenda) leyenda.hidden = !visible;
   if (visible) {
-    if (ultimosDatos) dibujar(ultimosDatos, ultimasZonas);
+    capa.clearLayers();
     capa.addTo(mapa);
   } else if (mapa.hasLayer(capa)) {
     mapa.removeLayer(capa);
@@ -227,28 +245,36 @@ export function estaVisible() {
 
 /** Borra la caché para forzar una consulta nueva después de importar. */
 export function invalidar() {
-  ultimosDatos = null;
-  ultimasZonas = [];
+  revision += 1;
   grupo?.clearLayers();
   pintarLeyenda(null);
 }
 
 /** Borra la capa al cambiar de municipio y deja el control apagado. */
 export function limpiar() {
-  ultimosDatos = null;
-  ultimasZonas = [];
+  revision += 1;
   visible = false;
   if (grupo) {
     grupo.clearLayers();
     if (mapa?.hasLayer(grupo)) mapa.removeLayer(grupo);
   }
-  const boton = $('btnVialidades');
-  if (boton) {
-    boton.setAttribute('aria-pressed', 'false');
-    const texto = $('btnVialidadesTexto');
-    if (texto) texto.textContent = 'Mostrar semáforo vial';
-  }
+  sincronizarBotones();
   pintarLeyenda(null);
+  const leyenda = $('legendVialidades');
+  if (leyenda) leyenda.hidden = true;
+}
+
+export function revisionActual() {
+  return revision;
+}
+
+/** Retira colores anteriores durante una consulta o tras un fallo. */
+export function mostrarEstado(mensaje, { error = false } = {}) {
+  grupo?.clearLayers();
+  const contenedor = $('legendVialidades');
+  if (!contenedor) return;
+  contenedor.innerHTML = `<p class="campo-nota" role="status">${esc(mensaje)}</p>${error
+    ? '<button class="btn btn-sm btn-outline" data-action="mapa:callesRecargar">Reintentar actualización</button>' : ''}`;
 }
 
 /** Prepara la capa sobre una instancia de Leaflet ya creada. */

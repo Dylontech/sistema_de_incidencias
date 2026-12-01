@@ -36,13 +36,6 @@ function actualizarTotalVial() {
   return total;
 }
 
-function sincronizarBotonVialidades() {
-  const boton = document.getElementById('btnVialidades');
-  if (boton) boton.setAttribute('aria-pressed', 'true');
-  const texto = document.getElementById('btnVialidadesTexto');
-  if (texto) texto.textContent = 'Ocultar semáforo vial';
-}
-
 function mostrarResultadoVial(datos) {
   const contenedor = document.getElementById('simuladorVialidadesResultado');
   if (!contenedor) return;
@@ -207,7 +200,6 @@ export function registrar() {
         }
         const datos = await simuladorService.simularVialidades({ municipioId, porcentajes });
         if (!vialidadesMapa.estaVisible()) vialidadesMapa.alternar();
-        sincronizarBotonVialidades();
         vialidadesMapa.dibujar(datos, store.estado.zonas || []);
         mostrarResultadoVial(datos);
         toast(
@@ -226,7 +218,6 @@ export function registrar() {
         if (!municipioId) return;
         const datos = await incidenciasService.vialidades({ municipio: municipioId });
         if (!vialidadesMapa.estaVisible()) vialidadesMapa.alternar();
-        sincronizarBotonVialidades();
         vialidadesMapa.dibujar(datos, store.estado.zonas || []);
         mostrarResultadoVial(null);
         toast('Condición real restaurada en el mapa', 'ok');

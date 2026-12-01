@@ -124,7 +124,8 @@ describe('V2.15.0 Fase 3: condición de vialidades', () => {
 
     const anonimo = new Api(app);
     const sinSesion = await anonimo.get(`/api/incidencias/vialidades?municipio=${MUNICIPIO_MARAVATIO}`);
-    assert.equal(sinSesion.status, 401, JSON.stringify(sinSesion.body));
+    assert.equal(sinSesion.status, 200, JSON.stringify(sinSesion.body));
+    assert.equal(sinSesion.body.sinRedReal, true);
   });
 
   test('usa los trazos importados de la tabla vialidades cuando existen', async () => {

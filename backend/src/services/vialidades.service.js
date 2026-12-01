@@ -164,114 +164,55 @@ function caminoDePoligono(geometria) {
   return (anillos[0] || []).map(([lng, lat]) => [lat, lng]);
 }
 
-function indiceLocal(puntos, centro, radio = 150) {
-  const cercanos = puntos.filter((punto) => Math.abs((punto.avance || 0) - centro) <= radio);
-  if (!cercanos.length) {
-    return {
-      indice: 0,
-      estado: 'sin_reportes',
-      etiqueta: 'Sin reportes',
-      color: colorDeIndice(0),
-      total: 0,
-      activas: 0,
-      resueltas: 0,
-      peligrosas: 0,
-      diasPromedio: 0,
-      ultimaFecha: null,
-      sinReportes: true
-    };
-  }
-  const nivel = indiceDePuntos(cercanos);
+/** Suma de gravedad por tramo: añadir incidencias nunca mejora su estado. */
+export function indiceDeTramo(puntos = [], ahora = Date.now()) {
+  const activas = puntos.filter((punto) => punto.estado !== 'resuelta');
+  const peligrosasActivas = activas.filter((punto) => punto.peligrosa === true).length;
+  const indice = puntos.length ? Math.min(100, activas.reduce((suma, punto) => {
+    const dias = diasDe(punto, ahora);
+    return suma + (dias >= 30 ? 35 : dias >= 15 ? 25 : 15) + (punto.peligrosa === true ? 45 : 0);
+  }, 0)) : null;
+  const nivel = indice === null
+    ? { estado: 'sin_reportes', etiqueta: 'Sin reportes', color: COLOR_SIN_DATOS }
+    : ESCALA_VIA.find((corte) => indice >= corte.desde);
   return {
-    ...nivel,
-    color: colorDeIndice(nivel.indice ?? 0),
-    sinReportes: false
+    ...nivel, indice, total: puntos.length, activas: activas.length,
+    resueltas: puntos.length - activas.length,
+    peligrosas: puntos.filter((punto) => punto.peligrosa === true).length,
+    peligrosasActivas,
+    sinReportes: puntos.length === 0,
+    incidenciaIds: puntos.map((punto) => punto.id).filter(Boolean),
+    diasPromedio: puntos.length
+      ? Math.round(puntos.reduce((total, punto) => total + diasDe(punto, ahora), 0) / puntos.length) : 0,
+    ultimaFecha: puntos.map((punto) => punto.fecha).filter(Boolean).sort().at(-1) || null
   };
-}
-
-function suavizarIndices(segmentos) {
-  const valores = segmentos.map((segmento) => (segmento.sinReportes ? 0 : segmento.indice ?? 0));
-  return segmentos.map((segmento, indice) => {
-    if (segmento.sinReportes) return segmento;
-    const vecinos = [valores[indice - 1], valores[indice], valores[indice + 1]].filter(
-      (valor) => Number.isFinite(valor)
-    );
-    const promedio = vecinos.reduce((suma, valor) => suma + valor, 0) / (vecinos.length || 1);
-    const valor = Math.round(promedio);
-    return {
-      ...segmento,
-      indice: valor,
-      ...nivelDeIndice(valor),
-      color: colorDeIndice(valor)
-    };
-  });
 }
 
 function segmentosDeVia(via, puntos, ahora) {
-  const total = indiceDePuntos(puntos, ahora);
-  if (!puntos.length) {
-    return {
-      ...total,
-      indice: 0,
-      estado: 'sin_reportes',
-      etiqueta: 'Sin reportes',
-      color: colorDeIndice(0),
-      sinReportes: true,
-      segmentos: [
-        {
-          geometria: via.geometria,
-          indice: 0,
-          estado: 'sin_reportes',
-          etiqueta: 'Sin reportes',
-          color: colorDeIndice(0),
-          total: 0,
-          sinReportes: true
-        }
-      ]
-    };
-  }
-  if (!via.eje) {
-    const color = colorDeIndice(total.indice ?? 0);
-    return {
-      ...total,
-      color,
-      sinReportes: false,
-      segmentos: [
-        {
-          geometria: via.geometria,
-          indice: total.indice,
-          estado: total.estado,
-          etiqueta: total.etiqueta,
-          color,
-          total: total.total,
-          sinReportes: false
-        }
-      ]
-    };
-  }
-  const buffer = bufferizarEje(via.eje, via.anchoM, { paso: 40, maxMuestras: 200 });
-  if (!buffer?.segmentos?.length) {
-    return segmentosDeVia({ ...via, eje: null }, puntos, ahora);
-  }
-  const segmentos = buffer.segmentos.map((subtramo) => ({
-    geometria: subtramo.geometria,
-    ...indiceLocal(puntos, subtramo.avanceCentro)
-  }));
-  const suavizados = suavizarIndices(segmentos);
-  return {
-    ...total,
-    color: colorDeIndice(total.indice ?? 0),
-    sinReportes: false,
-    segmentos: suavizados
-  };
+  const total = indiceDeTramo(puntos, ahora);
+  const segmentos = via.componentes.flatMap((componente, indice) => {
+    const locales = puntos.filter((punto) => punto.componente === indice);
+    if (!componente.eje || !locales.length) {
+      return [{ geometria: componente.geometria, componente: indice, ...indiceDeTramo(locales, ahora) }];
+    }
+    const buffer = bufferizarEje(componente.eje, via.anchoM, { paso: 40, maxMuestras: 10000 });
+    if (!buffer?.segmentos?.length) {
+      return [{ geometria: componente.geometria, componente: indice, ...indiceDeTramo(locales, ahora) }];
+    }
+    return buffer.segmentos.map((subtramo) => ({
+      geometria: subtramo.geometria,
+      componente: indice,
+      ...indiceDeTramo(locales.filter((punto) => Math.abs(punto.avance - subtramo.avanceCentro) <= 150), ahora)
+    }));
+  });
+  return { ...total, segmentos };
 }
 
 /**
  * Prepara la red real y asigna cada incidencia a la vialidad poligonal más
  * cercana. Ya no se generan líneas uniendo reportes.
  */
-function tramosReales(vialidades, puntos) {
-  const ahora = Date.now();
+function tramosReales(vialidades, puntos, ahora) {
   const preparadas = vialidades
     .map((via) => {
       const geometriaCruda = normalizarGeometria(via.geometria);
@@ -287,13 +228,16 @@ function tramosReales(vialidades, puntos) {
         ? geometriaCruda
         : bufferizarEje(eje, anchoM, { segmentos: false, soloVertices: true })?.geometria;
       if (!geometria) return null;
+      const componentes = eje
+        ? lineasDeGeometria(eje).map((coordinates) => {
+            const linea = { type: 'LineString', coordinates };
+            return { eje: linea, geometria: bufferizarEje(linea, anchoM, { segmentos: false, soloVertices: true })?.geometria };
+          })
+        : (geometria.type === 'MultiPolygon' ? geometria.coordinates : [geometria.coordinates])
+          .map((coordinates) => ({ eje: null, geometria: { type: 'Polygon', coordinates } }));
       return {
-        ...via,
-        geometria,
-        eje,
-        anchoM,
-        bbox: via.bbox || bboxDeGeometria(geometria),
-        puntos: []
+        ...via, geometria, eje, anchoM, componentes,
+        bbox: bboxDeGeometria(geometria), puntos: []
       };
     })
     .filter(Boolean);
@@ -301,16 +245,29 @@ function tramosReales(vialidades, puntos) {
   for (const punto of puntos) {
     let mejor = null;
     for (const via of preparadas) {
+      if (punto.municipioId !== via.municipioId) continue;
+      const [oeste, sur, este, norte] = via.bbox;
+      const margenLat = 30 / 110540;
+      const margenLng = 30 / (111320 * Math.max(0.01, Math.cos(Number(punto.lat) * Math.PI / 180)));
+      if (punto.lng < oeste - margenLng || punto.lng > este + margenLng ||
+          punto.lat < sur - margenLat || punto.lat > norte + margenLat) continue;
       const distancia = distanciaPuntoAGeometriaMetros(punto, via.geometria);
-      if (distancia <= 120 && (!mejor || distancia < mejor.distancia)) {
-        mejor = { via, distancia };
+      if (distancia > 30) continue;
+      const coincidencia = punto.viaClave && claveDeVia(punto.viaClave) === claveDeVia(via.clave)
+        ? 2 : punto.viaNombre && claveDeVia(punto.viaNombre) === claveDeVia(via.nombre) ? 1 : 0;
+      let posicion = { distancia: Infinity, avance: 0, componente: 0 };
+      via.componentes.forEach((componente, indice) => {
+        const candidata = componente.eje ? posicionEnLinea(punto, componente.eje)
+          : { distancia: distanciaPuntoAGeometriaMetros(punto, componente.geometria), avance: 0 };
+        if (candidata.distancia < posicion.distancia) posicion = { ...candidata, componente: indice };
+      });
+      if (!mejor || coincidencia > mejor.coincidencia ||
+          (coincidencia === mejor.coincidencia && (posicion.distancia < mejor.posicion.distancia ||
+            (posicion.distancia === mejor.posicion.distancia && String(via.id) < String(mejor.via.id))))) {
+        mejor = { via, coincidencia, posicion };
       }
     }
-    if (!mejor) continue;
-    const posicion = mejor.via.eje
-      ? posicionEnLinea(punto, mejor.via.eje)
-      : { avance: 0 };
-    mejor.via.puntos.push({ ...punto, avance: posicion.avance });
+    if (mejor) mejor.via.puntos.push({ ...punto, avance: mejor.posicion.avance, componente: mejor.posicion.componente });
   }
 
   return preparadas
@@ -319,7 +276,7 @@ function tramosReales(vialidades, puntos) {
       const camino = via.eje
         ? lineasDeGeometria(via.eje)[0].map(([lng, lat]) => [lat, lng])
         : caminoDePoligono(via.geometria);
-      const { puntos: _puntos, ...resto } = via;
+      const { puntos: _puntos, componentes: _componentes, ...resto } = via;
       return {
         ...resto,
         camino,
@@ -380,21 +337,21 @@ function zonasDeCalor(puntos) {
  * @param {Object} filtros mismos filtros del mapa (`municipio`, `bbox`, «desde»…)
  */
 export async function condicionVialidades(repositorio, usuario, filtros = {}) {
+  const ahora = Date.now();
   const { puntos } = await mapa(repositorio, usuario, {
-    ...filtros,
-    cluster: false,
-    limite: filtros.limite || 5000
+    ...filtros, bbox: null, cluster: false, sinLimite: true
   });
 
   const vialidades = filtros.municipioId
-    ? await repositorio.listarVialidades({ municipioId: filtros.municipioId, limite: 5000 })
+    ? await repositorio.listarVialidades({ municipioId: filtros.municipioId, sinLimite: true })
     : [];
 
-  const vias = tramosReales(vialidades, puntos);
+  const vias = tramosReales(vialidades, puntos, ahora);
   const zonas = zonasDeCalor(puntos);
   const conReportes = vias.filter((via) => !via.sinReportes).length;
   const resumen = {
     totalIncidencias: puntos.length,
+    noAsociadas: puntos.length - vias.reduce((total, via) => total + via.total, 0),
     vias: vias.length,
     conDatos: conReportes,
     conReportes,
@@ -410,6 +367,7 @@ export async function condicionVialidades(repositorio, usuario, filtros = {}) {
     vias,
     zonas,
     resumen,
+    calculadoEn: new Date(ahora).toISOString(),
     escala: ESCALA_VIA,
     colorSinDatos: COLOR_SIN_DATOS,
     redReal: vialidades.length > 0,
@@ -417,15 +375,8 @@ export async function condicionVialidades(repositorio, usuario, filtros = {}) {
     aviso:
       vialidades.length > 0
         ? null
-        : 'No hay red vial real importada para este municipio. Importa un KML/GeoJSON o carga OpenStreetMap.'
+        : 'No hay trazados de calles disponibles para este municipio.'
   };
-}
-
-/** Valida que el llamador pueda pedir la capa (personal con panel). */
-export function exigirAcceso(usuario) {
-  if (!usuario || usuario.rol === 'anonimo') {
-    throw AppError.noAutenticado('Inicia sesión para ver la condición de vialidades');
-  }
 }
 
 /* ------------------------- administración de vialidades ------------------------- */

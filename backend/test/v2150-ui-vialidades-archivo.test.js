@@ -10,20 +10,21 @@ const raiz = path.resolve(import.meta.dirname, '..', '..');
 const leer = (relativo) => fs.readFileSync(path.join(raiz, relativo), 'utf8');
 
 describe('V2.15.0: condición de vialidades en el mapa', () => {
-  test('la leyenda ofrece el control y los cinco niveles de color', () => {
+  test('el mapa ofrece la vista de calles y su leyenda', () => {
     const html = leer('frontend/index.html');
     assert.match(html, /id="infoPanel"/);
     assert.match(html, /id="btnVialidades"/);
     assert.match(html, /data-action="mapa:vialidades"/);
     assert.match(html, /id="legendVialidades"/);
-    assert.match(html, /Semáforo de vialidades/);
-    assert.match(html, /Verde, amarillo, naranja, rojo y negro/i);
+    assert.match(html, /Ver estado de calles/);
+    assert.match(html, /estado-calles-control/);
   });
 
   test('el controlador y la capa registran la acción', () => {
     const controlador = leer('frontend/js/controllers/incidencias.controller.js');
     assert.match(controlador, /'mapa:vialidades'/);
-    assert.match(controlador, /incidenciasService\.vialidades/);
+    assert.match(controlador, /actualizarEstadoCalles/);
+    assert.match(leer('frontend/js/core/estado-calles.js'), /incidenciasService\.vialidades/);
     const capa = leer('frontend/js/map/vialidades.js');
     assert.match(capa, /export function alternar/);
     assert.match(capa, /export function dibujar/);

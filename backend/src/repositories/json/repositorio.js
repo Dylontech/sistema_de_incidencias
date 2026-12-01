@@ -848,7 +848,8 @@ export class RepositorioJson {
       );
     }
 
-    return lista.slice(0, Math.min(Number(limite) || 3000, 5000)).map((i) => ({
+    // Solo los servicios internos de agregación solicitan la lectura completa.
+    return (filtros.sinLimite === true ? lista : lista.slice(0, Math.min(Number(limite) || 3000, 5000))).map((i) => ({
       id: i.id,
       tipoId: i.tipoId,
       iconoCustom: i.iconoCustom || '',
@@ -881,6 +882,7 @@ export class RepositorioJson {
     fuente = null,
     texto = '',
     incluirInactivas = false,
+    sinLimite = false,
     limite = 2000
   } = {}) {
     const lista = await this.almacen.leer('vialidades', []);
@@ -899,7 +901,7 @@ export class RepositorioJson {
         );
       })
       .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'))
-      .slice(0, Math.min(Number(limite) || 2000, 5000));
+      .slice(0, sinLimite === true ? undefined : Math.min(Number(limite) || 2000, 5000));
   }
 
   async vialidadPorId(id) {

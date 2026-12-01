@@ -22,9 +22,11 @@ import * as tiposView from '../views/tipos.view.js';
 import * as adminView from '../views/admin.view.js';
 import * as notifView from '../views/notificaciones.view.js';
 import * as mapa from '../map/mapa.js';
+import { actualizarEstadoCalles } from './estado-calles.js';
 
 const INTERVALO_REFRESCO_MS = 60000;
 let temporizador = null;
+let estadoAntesVistaLimpia = null;
 
 /**
  * Municipio con el que arranca la interfaz cuando la sesión guardada apunta a
@@ -116,12 +118,51 @@ export function detener() {
  * recalcula (lo que hacía `Sidebar.toggle` en la versión nueva del monolito).
  */
 export function alternarSidebar(abrir) {
+  if (estadoAntesVistaLimpia) {
+    if (abrir === false) return false;
+    alternarVistaLimpia(false);
+    abrir = true;
+  }
   const abierto = loginView.alternarSidebar(abrir);
   // La transición del panel dura 250 ms: se recalcula al terminar para evitar
   // la franja en blanco de Leaflet.
   mapa.invalidarTamano();
   window.setTimeout(() => mapa.invalidarTamano(), 280);
   return abierto;
+}
+
+/** Simplifica los controles y conserva la vista anterior para recuperarla. */
+export function alternarVistaLimpia(activar = !estadoAntesVistaLimpia) {
+  const app = document.getElementById('app');
+  const sidebar = document.getElementById('sidebar');
+  const boton = document.getElementById('btnVistaLimpia');
+  if (!app || !sidebar || activar === !!estadoAntesVistaLimpia) return;
+
+  if (activar) {
+    estadoAntesVistaLimpia = {
+      sidebarAbierto: !sidebar.classList.contains('collapsed'),
+      capa: mapa.capaBaseActual()
+    };
+    loginView.alternarSidebar(false);
+    app.classList.add('vista-limpia');
+    mapa.cambiarCapaBase('satelite');
+  } else {
+    const anterior = estadoAntesVistaLimpia;
+    estadoAntesVistaLimpia = null;
+    app.classList.remove('vista-limpia');
+    loginView.alternarSidebar(anterior.sidebarAbierto);
+    mapa.cambiarCapaBase(anterior.capa);
+  }
+
+  const etiqueta = activar ? 'Salir de vista limpia' : 'Vista limpia';
+  boton?.setAttribute('aria-pressed', String(activar));
+  boton?.setAttribute('aria-label', etiqueta);
+  boton?.setAttribute('title', etiqueta);
+  const icono = boton?.querySelector('i');
+  if (icono) icono.className = `bi bi-arrows-angle-${activar ? 'contract' : 'expand'}`;
+  boton?.focus({ preventScroll: true });
+  mapa.invalidarTamano();
+  window.setTimeout(() => mapa.invalidarTamano(), 280);
 }
 
 /** Cierra el drawer (útil al navegar en móvil). */
@@ -181,8 +222,18 @@ export async function cargarColindantes(municipioId) {
   }
 }
 
+let consultaMapaActual = 0;
+
 export async function recargarIncidencias({ soloMapa = false } = {}) {
+  const consulta = ++consultaMapaActual;
   const filtros = { ...store.estado.filtros, municipio: store.estado.municipioActivo?.id };
+  const firma = JSON.stringify(filtros);
+  const filtrosVigentes = () => firma === JSON.stringify({
+    ...store.estado.filtros, municipio: store.estado.municipioActivo?.id
+  });
+  // El movimiento del mapa no cambia el estado de las calles; los filtros y
+  // las recargas tras escrituras sí. Un fallo queda señalado en su leyenda.
+  const calles = soloMapa ? Promise.resolve() : actualizarEstadoCalles().catch(() => {});
 
   const consultaMapa = incidenciasService.mapa({
     ...filtros,
@@ -193,15 +244,19 @@ export async function recargarIncidencias({ soloMapa = false } = {}) {
 
   if (soloMapa) {
     const datosMapa = await consultaMapa;
-    mapa.refrescarPuntos(datosMapa.puntos, store.estado.tipos);
+    if (consulta === consultaMapaActual && filtrosVigentes()) {
+      mapa.refrescarPuntos(datosMapa.puntos, store.estado.tipos);
+    }
     return store.estado.incidencias;
   }
 
   const [{ incidencias }, datosMapa] = await Promise.all([
     incidenciasService.listar(filtros),
-    consultaMapa
+    consultaMapa,
+    calles
   ]);
 
+  if (!filtrosVigentes()) return store.estado.incidencias;
   store.actualizar({ incidencias }, 'incidencias');
   listaView.renderizar(incidencias, {
     tipos: store.estado.tipos,
@@ -209,7 +264,7 @@ export async function recargarIncidencias({ soloMapa = false } = {}) {
     // municipio, pero solo editan lo suyo.
     esCiudadano: !sesion.esEmpleado()
   });
-  mapa.refrescarPuntos(datosMapa.puntos, store.estado.tipos);
+  if (consulta === consultaMapaActual) mapa.refrescarPuntos(datosMapa.puntos, store.estado.tipos);
   return incidencias;
 }
 

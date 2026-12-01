@@ -461,6 +461,7 @@ entre pestañas, permisos y documentación.
 | `.mapa-capas` | Control accesible de capas base creado por el mapa. |
 | `#notifPanel` | Panel de la campana; `#btn-notif-config` abre las preferencias personales para el personal. |
 | `#infoPanel` | Leyenda del mapa. |
+| `#btnVistaLimpia` | Junto a Información: activa Satélite, oculta sidebar y controles adicionales, y conserva barra superior, selector de capas, Estado de calles y Reportar. Al salir restaura la capa y el sidebar anteriores; Menú sale y abre el sidebar. No persiste al recargar. |
 | `#modalAdminBox` | Caja redimensionable del panel. |
 
 ### 4.3 Barra lateral
@@ -570,12 +571,12 @@ Controles adicionales: filtros `#filterText`, `#filterEstado`, `#filterTipo`, `#
 | `tipos` | Tipos | `ver_tipos` | `#panel-tipos` | Beta |
 | `municipios` | Municipios | `ver_municipios_panel` | `#panel-municipios` | Validado |
 | `mapas` | Mapas sin conexión | `ver_municipios_panel` | `#panel-mapas` | Beta |
-| `vialidades` | Vialidades | `gestionar_vialidades` | `#panel-vialidades` | Beta |
-| `claves` | Claves de acceso | `ver_claves` | `#panel-claves` | Beta |
+| `vialidades` | Vialidades | `gestionar_vialidades` | `#panel-vialidades` | Validado |
+| `claves` | Claves de acceso | `ver_claves` | `#panel-claves` | Validado |
 | `avisos-clave` | Avisos por clave | `ver_avisos_clave` | `#panel-avisos-clave` | Beta |
-| `zonas` | Zonas | `ver_zonas` | `#panel-zonas` | Beta |
+| `zonas` | Zonas | `ver_zonas` | `#panel-zonas` | Validado |
 | `usuarios` | Usuarios | `ver_usuarios` | `#panel-usuarios` | Beta |
-| `solicitudes` | Solicitudes | `ver_solicitudes_acceso` | `#panel-solicitudes` | Beta |
+| `solicitudes` | Solicitudes | `ver_solicitudes_acceso` | `#panel-solicitudes` | Validado |
 | `tickets` | Tickets | `atender_tickets` | `#panel-tickets` | Beta |
 | `sesiones` | Conectados | `ver_monitoreo` | `#panel-sesiones` | Beta |
 | `auditoria` | Auditoría | `ver_auditoria` | `#panel-auditoria` | Beta |
@@ -601,7 +602,8 @@ si una pestaña y su controlador no coinciden.
 El estado se muestra en la propia pestaña (insignia `Beta` o palomita verde) y se repite
 al inicio del panel: un aviso `.panel-aviso-beta` con el texto «Función en versión beta» o
 una marca `.panel-marca-ok` con la palomita. Solo **Estadísticas**, **Incidencias**,
-**Moderación** y **Municipios** están validados; el resto son Beta. Los estilos viven en el
+**Moderación**, **Municipios**, **Vialidades**, **Claves de acceso**, **Solicitudes** y
+**Zonas** están validados; el resto son Beta. Los estilos viven en el
 bloque de estado de `frontend/css/extensiones.css` y `v2-ui.test.js` comprueba que la
 clasificación siga siendo exactamente esa.
 
@@ -784,6 +786,7 @@ Reglas:
 | `servidor` | 2 | `servidor.controller.js` | Recursos del servidor. |
 | `sesiones` | 1 | `admin.controller.js` | Revocar sesiones. |
 | `sidebar` | 1 | `auth.controller.js` | Mostrar u ocultar la barra lateral. |
+| `vista` | 1 | `auth.controller.js` | `vista:limpia`: alternar la vista limpia del mapa. |
 | `simulador` | 7 | `simulador.controller.js` | Abrir, ejecutar y revertir simulaciones. |
 | `solicitudes` | 2 | `admin.controller.js` | Aprobar o rechazar solicitudes de acceso. |
 | `solicitudesInforme` | 13 | `solicitudesInforme.controller.js` | Bandeja, visor y descarga de informes. |

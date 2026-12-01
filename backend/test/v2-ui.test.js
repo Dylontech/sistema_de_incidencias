@@ -679,7 +679,7 @@ describe('V2.11.1: móvil compacto y sin tema', () => {
 });
 
 describe('Estado de madurez de los paneles del administrador', () => {
-  const VALIDADOS = ['stats', 'incidencias', 'moderacion', 'municipios'];
+  const VALIDADOS = ['stats', 'incidencias', 'moderacion', 'municipios', 'vialidades', 'claves', 'solicitudes', 'zonas'];
   const html = leer('index.html');
 
   function pestañas() {
@@ -706,7 +706,7 @@ describe('Estado de madurez de los paneles del administrador', () => {
     }
   });
 
-  test('solo Estadísticas, Incidencias, Moderación y Municipios están validados', () => {
+  test('los ocho paneles previstos están validados', () => {
     const validados = pestañas()
       .filter((boton) => estadoDe(boton) === 'validado')
       .map(valorDe)

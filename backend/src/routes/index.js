@@ -37,6 +37,7 @@ import vialidadesRoutes from './vialidades.routes.js';
 import terminosRoutes from './terminos.routes.js';        // <-- AÑADIDO
 import { exigirTerminos } from '../middlewares/terminos.js';
 import { limiteGeneral } from '../middlewares/limitadores.js';
+import { vialidadesMapa } from '../controllers/incidencias.controller.js';
 
 const router = Router();
 
@@ -59,6 +60,9 @@ router.use(eventosRoutes);
 
 router.use(limiteGeneral);
 router.use(exigirTerminos);
+
+// Consulta pública antes de los routers que exigen sesión para todas sus rutas.
+router.get('/incidencias/vialidades', vialidadesMapa);
 
 router.use('/auth', authRoutes);
 router.use('/cuenta', cuentaRoutes);

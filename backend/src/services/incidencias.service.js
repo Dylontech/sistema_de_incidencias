@@ -727,7 +727,9 @@ export async function mapa(repositorio, usuario, filtros = {}) {
   });
 
   const caja = parsearBbox(bbox);
-  const puntos = await repositorio.puntosIncidencias({ ...consulta, bbox: caja, limite });
+  const puntos = await repositorio.puntosIncidencias({
+    ...consulta, bbox: caja, limite, sinLimite: filtros.sinLimite === true
+  });
 
   let lista = enriquecerLista(puntos);
   lista = filtrarPorColor(lista, color);

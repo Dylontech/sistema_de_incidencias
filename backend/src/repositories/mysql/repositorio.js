@@ -1623,7 +1623,9 @@ export class RepositorioMysql {
     }
 
     const tope = Math.min(Number(limite) || 3000, 5000);
-    const filas = await consulta.orderBy('fecha', 'desc').limit(tope);
+    consulta.orderBy('fecha', 'desc');
+    if (filtros.sinLimite !== true) consulta.limit(tope);
+    const filas = await consulta;
 
     return filas.map((fila) => ({
       id: fila.id,
@@ -1713,6 +1715,7 @@ export class RepositorioMysql {
     fuente = null,
     texto = '',
     incluirInactivas = false,
+    sinLimite = false,
     limite = 2000
   } = {}) {
     const consulta = this.knex('vialidades').select('*');
@@ -1729,9 +1732,9 @@ export class RepositorioMysql {
           .orWhereRaw('LOWER(COALESCE(notas, \'\')) LIKE ?', [patron])
       );
     }
-    const filas = await consulta
-      .orderBy('nombre', 'asc')
-      .limit(Math.min(Number(limite) || 2000, 5000));
+    consulta.orderBy('nombre', 'asc');
+    if (sinLimite !== true) consulta.limit(Math.min(Number(limite) || 2000, 5000));
+    const filas = await consulta;
     return filas.map((fila) => this.#aVialidad(fila));
   }
 

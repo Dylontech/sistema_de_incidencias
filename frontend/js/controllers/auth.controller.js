@@ -307,6 +307,7 @@ export function registrar() {
     },
 
     'sidebar:toggle': () => aplicacion.alternarSidebar(),
+    'vista:limpia': () => aplicacion.alternarVistaLimpia(),
 
     /**
      * Cambio de municipio activo desde la barra superior.

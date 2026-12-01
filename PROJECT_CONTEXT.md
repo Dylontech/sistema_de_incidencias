@@ -116,6 +116,8 @@ Procesos de fondo:
 
 ### Frontend
 
+Vista limpia del mapa: el botón junto a Información conserva la barra superior, oculta el sidebar y los controles adicionales, y activa Satélite. Mantiene el selector de capas, Estado de calles y Reportar. Al salir restaura la capa y el sidebar anteriores; Menú sale del modo y abre el sidebar. El modo no persiste al recargar.
+
 | Capa | Carpeta | Responsabilidad |
 |---|---|---|
 | Core | `frontend/js/core/` | API, sesión, store, delegación, modales, SSE, offline, consentimiento. |
@@ -624,6 +626,12 @@ Al cambiar cualquiera de estos elementos, actualizar la sección correspondiente
 Un cambio no se considera terminado si este archivo no refleja el estado real.
 
 ## 13. Changelog
+
+### 2026-11-25 — Vista limpia del mapa
+
+- Botón accesible junto a Información para alternar la vista limpia, con restauración del sidebar y la capa anterior y salida mediante Menú.
+- Se conservan la barra superior, las capas del mapa, Estado de calles, Reportar y la atribución; se ocultan los demás controles del mapa.
+- Catálogo de tutoriales actualizado y caché del armazón renovada a `v2.17.7`.
 
 ### 2026-11-24 — Identidad anónima, concurrencia y cola offline
 

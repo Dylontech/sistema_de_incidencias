@@ -19,6 +19,7 @@ import * as formView from '../views/incidenciaForm.view.js';
 import * as detalleView from '../views/detalle.view.js';
 import * as mapa from '../map/mapa.js';
 import * as vialidadesMapa from '../map/vialidades.js';
+import { actualizarEstadoCalles, cancelarConsultaCalles } from '../core/estado-calles.js';
 import * as mapaOffline from '../map/mapa-offline.js';
 
 const FORMULARIO_INICIAL = {
@@ -34,21 +35,9 @@ const FORMULARIO_INICIAL = {
   evidenciaResolver: []
 };
 
-let consultaVialidadesActual = 0;
-
 /** Descarga y pinta la red vial real del municipio activo. */
 async function consultarCapaVialidades() {
-  const consulta = ++consultaVialidadesActual;
-  const municipio = store.estado.municipioActivo;
-  if (!municipio) return null;
-  const vigente = () => consulta === consultaVialidadesActual &&
-    municipio.id === store.estado.municipioActivo?.id;
-  if (!(store.estado.zonas || []).length) await aplicacion.cargarZonas(municipio.id);
-  if (!vigente()) return null;
-  const datos = await incidenciasService.vialidades({ municipio: municipio.id });
-  if (!vigente()) return null;
-  vialidadesMapa.dibujar(datos, store.estado.zonas || []);
-  return datos;
+  return actualizarEstadoCalles({ forzar: true });
 }
 
 /** Permite que el panel administrativo refresque el mapa tras importar. */
@@ -552,26 +541,28 @@ export function registrar() {
         toast('Ubicación centrada', 'ok');
       }),
 
-    'mapa:vialidades': () =>
+    'mapa:callesRecargar': () => intentar(() => actualizarEstadoCalles()),
+    'mapa:callesAdministrar': () => intentar(async () => {
+      const { abrirPanel } = await import('./admin.controller.js');
+      await abrirPanel('vialidades');
+    }),
+    'mapa:vialidades': ({ elemento }) =>
       intentar(async () => {
         const municipio = store.estado.municipioActivo;
         if (!municipio) return toast('Elige un municipio primero', 'err');
         const { visible } = vialidadesMapa.alternar();
-        const boton = $('btnVialidades');
-        if (boton) boton.setAttribute('aria-pressed', String(visible));
-        const texto = $('btnVialidadesTexto');
-        if (texto) texto.textContent = visible ? 'Ocultar semáforo vial' : 'Mostrar semáforo vial';
+        if (elemento?.id === 'btnCallesMenu') aplicacion.cerrarSidebar();
         if (!visible) {
-          toast('Capa de vialidades oculta', 'info');
+          cancelarConsultaCalles();
           return;
         }
-        loading(true, 'Calculando condición de vialidades…');
+        loading(true, 'Calculando estado de calles…');
         try {
           await consultarCapaVialidades();
         } finally {
           loading(false);
         }
-        toast('Semáforo vial visible', 'info');
+        toast('Estado de calles visible', 'info');
       }),
 
     'mapa:zonas': () =>

@@ -17,7 +17,7 @@ const CLASE_CONDICION = {
   regular: 'badge-naranja',
   malo: 'badge-rojo',
   critico: 'badge-negro',
-  sin_reportes: 'badge-verde',
+  sin_reportes: 'badge-gris',
   sin_datos: 'badge-gris'
 };
 

@@ -240,7 +240,7 @@ export function registrar() {
         if (!municipioId) return toast('Elige un municipio para importar', 'err');
         if (
           !(await preguntar(
-            'Se descargará la red vial real de OpenStreetMap y se fusionará con la existente. ¿Continuar?'
+            'Se descargará la red vial real de OpenStreetMap y se guardará en el servidor, disponible para todos incluso sin cuenta. Se fusionará con la existente. ¿Continuar?'
           ))
         ) {
           return;

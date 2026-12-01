@@ -55,6 +55,7 @@ export const GUIA_TUTORIALES = [
       paso('#sidebarFilters', 'Filtros', 'Filtra los reportes por texto, estado, tipo, antigüedad o comunidad.', 'derecha'),
       paso('#listaIncidencias', 'Los reportes', 'Toca una tarjeta para ver el detalle, los comentarios y el seguimiento.', 'derecha'),
       paso('#map', 'El mapa', 'Los puntos muestran los reportes y su color indica la antigüedad.', 'dentro-abajo'),
+      paso('#btnVistaLimpia', 'Vista limpia', 'Oculta el panel lateral y los controles adicionales y activa Satélite. Conserva la barra superior, las capas, Estado de calles y Reportar. Pulsa de nuevo para recuperar la vista anterior.', 'abajo'),
       paso('[data-action="incidencias:reportar"]', 'Reportar', 'El botón + abre el formulario para crear una incidencia.', 'izquierda'),
       paso('[data-action="notificaciones:toggle"]', 'Tus avisos', 'La campana reúne los cambios de tus reportes y los avisos del sistema.', 'abajo'),
       { centrado: true, titulo: '¡Listo!', texto: 'Puedes repetir esta guía desde la enciclopedia de tutoriales.' }

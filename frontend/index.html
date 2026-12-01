@@ -400,6 +400,11 @@
       <i class="bi bi-exclamation-circle-fill"></i>
     </button>
 
+    <button type="button" class="notif-btn" id="btnVistaLimpia" data-action="vista:limpia"
+            title="Vista limpia" aria-label="Vista limpia" aria-pressed="false">
+      <i class="bi bi-arrows-angle-expand" aria-hidden="true"></i>
+    </button>
+
     <button class="notif-btn" data-action="notificaciones:toggle" title="Notificaciones">
       <i class="bi bi-bell-fill"></i>
       <span class="notif-badge u-oculto" id="notif-badge">0</span>
@@ -473,15 +478,7 @@
         <div class="legend-item"><div class="legend-color leyenda-usuario"></div> Tu ubicación</div>
         <div class="leg-title u-mt-12">Comunidades (localidades del INEGI)</div>
         <div id="legendZonas"></div>
-        <div class="leg-title u-mt-12">Semáforo de vialidades</div>
-        <button type="button" class="btn btn-sm btn-outline u-ancho-100" id="btnVialidades"
-                data-action="mapa:vialidades" aria-pressed="false">
-          <i class="bi bi-signpost-split" aria-hidden="true"></i>
-          <span id="btnVialidadesTexto">Mostrar semáforo vial</span>
-        </button>
-        <div id="legendVialidades" class="u-mt-6">
-          <div class="u-fs-11px u-suave">Colores sobre la red vial real: verde, amarillo, naranja, rojo y negro.</div>
-        </div>
+
       </div>
     </div>
   </div>
@@ -563,6 +560,15 @@
 
         <nav class="sidebar-accesos" aria-label="Accesos y ayuda">
           <div class="sidebar-grupo">
+            <h3><i class="bi bi-map-fill"></i> Mapa</h3>
+            <button type="button" class="link-terminos" id="btnCallesMenu"
+                    data-action="mapa:vialidades" aria-pressed="false" aria-controls="legendVialidades">
+              <i class="bi bi-signpost-split" aria-hidden="true"></i>
+              <span id="btnCallesMenuTexto">Ver calles remarcadas</span>
+            </button>
+          </div>
+
+          <div class="sidebar-grupo">
             <h3><i class="bi bi-person-check-fill"></i> Mi actividad</h3>
             <button type="button" class="link-terminos" data-action="perfil:abrir" id="linkMiCuenta">
               <i class="bi bi-person-gear"></i> Mi cuenta y mis datos
@@ -621,6 +627,14 @@
     <!-- MAPA -->
     <div class="map-container">
       <div id="map"></div>
+      <section class="estado-calles-control panel-blanco" aria-label="Estado de calles">
+        <button type="button" class="btn btn-sm btn-outline u-ancho-100" id="btnVialidades"
+                data-action="mapa:vialidades" aria-pressed="false" aria-controls="legendVialidades">
+          <i class="bi bi-signpost-split" aria-hidden="true"></i>
+          <span id="btnVialidadesTexto">Ver estado de calles</span>
+        </button>
+        <div id="legendVialidades" class="u-mt-6" hidden></div>
+      </section>
 
       <div class="floating-btns">
         <button class="fab primary" data-action="incidencias:reportar" title="Reportar incidencia">
@@ -631,6 +645,11 @@
         </button>
         <button class="fab" data-action="mapa:centrarMunicipio" title="Centrar municipio">
           <i class="bi bi-geo-alt"></i>
+        </button>
+        <button type="button" class="fab" id="btnCallesMapa" data-action="mapa:vialidades"
+                title="Ver estado de las vialidades" aria-label="Ver estado de las vialidades"
+                aria-pressed="false" aria-controls="legendVialidades">
+          <i class="bi bi-signpost-split" aria-hidden="true"></i>
         </button>
         <button class="fab" data-action="mapa:zonas" title="Mostrar/ocultar zonas">
           <i class="bi bi-bounding-box-circles"></i>
@@ -1362,12 +1381,12 @@
         <button class="admin-tab" data-action="admin:tab" data-valor="tipos" data-permiso="ver_tipos" data-estado="beta"><i class="bi bi-tags-fill"></i> Tipos<span class="panel-estado panel-estado--beta" title="Función en versión beta">Beta</span></button>
         <button class="admin-tab" data-action="admin:tab" data-valor="municipios" data-permiso="ver_municipios_panel" data-estado="validado"><i class="bi bi-geo-fill"></i> Municipios<span class="panel-estado panel-estado--ok" role="img" aria-label="Panel validado" title="Panel validado"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></span></button>
         <button class="admin-tab" data-action="admin:tab" data-valor="mapas" data-permiso="ver_municipios_panel" data-estado="beta"><i class="bi bi-cloud-arrow-down-fill"></i> Mapas sin conexión<span class="panel-estado panel-estado--beta" title="Función en versión beta">Beta</span></button>
-        <button class="admin-tab" data-action="admin:tab" data-valor="vialidades" data-permiso="gestionar_vialidades" data-estado="beta"><i class="bi bi-signpost-split-fill"></i> Vialidades<span class="panel-estado panel-estado--beta" title="Función en versión beta">Beta</span></button>
-        <button class="admin-tab" data-action="admin:tab" data-valor="claves" id="tabClaves" data-permiso="ver_claves" data-estado="beta"><i class="bi bi-key-fill"></i> Claves de acceso<span class="panel-estado panel-estado--beta" title="Función en versión beta">Beta</span></button>
+        <button class="admin-tab" data-action="admin:tab" data-valor="vialidades" data-permiso="gestionar_vialidades" data-estado="validado"><i class="bi bi-signpost-split-fill"></i> Vialidades<span class="panel-estado panel-estado--ok" role="img" aria-label="Panel validado" title="Panel validado"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></span></button>
+        <button class="admin-tab" data-action="admin:tab" data-valor="claves" id="tabClaves" data-permiso="ver_claves" data-estado="validado"><i class="bi bi-key-fill"></i> Claves de acceso<span class="panel-estado panel-estado--ok" role="img" aria-label="Panel validado" title="Panel validado"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></span></button>
         <button class="admin-tab" data-action="admin:tab" data-valor="avisos-clave" id="tabAvisosClave" data-permiso="ver_avisos_clave" data-estado="beta"><i class="bi bi-bell-fill"></i> Avisos por clave<span class="panel-estado panel-estado--beta" title="Función en versión beta">Beta</span></button>
-        <button class="admin-tab" data-action="admin:tab" data-valor="zonas" data-permiso="ver_zonas" data-estado="beta"><i class="bi bi-bounding-box-circles"></i> Zonas<span class="panel-estado panel-estado--beta" title="Función en versión beta">Beta</span></button>
+        <button class="admin-tab" data-action="admin:tab" data-valor="zonas" data-permiso="ver_zonas" data-estado="validado"><i class="bi bi-bounding-box-circles"></i> Zonas<span class="panel-estado panel-estado--ok" role="img" aria-label="Panel validado" title="Panel validado"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></span></button>
         <button class="admin-tab" data-action="admin:tab" data-valor="usuarios" data-permiso="ver_usuarios" data-estado="beta"><i class="bi bi-people-fill"></i> Usuarios<span class="panel-estado panel-estado--beta" title="Función en versión beta">Beta</span></button>
-        <button class="admin-tab" data-action="admin:tab" data-valor="solicitudes" data-permiso="ver_solicitudes_acceso" data-estado="beta"><i class="bi bi-person-check-fill"></i> Solicitudes<span class="panel-estado panel-estado--beta" title="Función en versión beta">Beta</span></button>
+        <button class="admin-tab" data-action="admin:tab" data-valor="solicitudes" data-permiso="ver_solicitudes_acceso" data-estado="validado"><i class="bi bi-person-check-fill"></i> Solicitudes<span class="panel-estado panel-estado--ok" role="img" aria-label="Panel validado" title="Panel validado"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></span></button>
         <button class="admin-tab" data-action="admin:tab" data-valor="tickets" data-permiso="atender_tickets" data-estado="beta"><i class="bi bi-life-preserver"></i> Tickets<span class="panel-estado panel-estado--beta" title="Función en versión beta">Beta</span></button>
         <button class="admin-tab" data-action="admin:tab" data-valor="sesiones" data-permiso="ver_monitoreo" data-estado="beta"><i class="bi bi-activity"></i> Conectados<span class="panel-estado panel-estado--beta" title="Función en versión beta">Beta</span></button>
         <button class="admin-tab" data-action="admin:tab" data-valor="auditoria" data-permiso="ver_auditoria" data-estado="beta"><i class="bi bi-journal-text"></i> Auditoría<span class="panel-estado panel-estado--beta" title="Función en versión beta">Beta</span></button>
@@ -1604,16 +1623,14 @@
       </div>
 
       <div class="admin-panel" id="panel-vialidades">
-        <div class="panel-aviso-beta">
-          <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-          <p><strong>Función en versión beta.</strong> Puede cambiar o presentar fallos; revisa la información antes de tomar decisiones oficiales.</p>
-        </div>
+        <div class="panel-marca-ok" role="img" aria-label="Panel validado" title="Panel validado"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></div>
         <p class="u-fs-125px u-gris u-m-0 u-max-760 u-lh-145 u-mb-12">
           Administra la red vial real como polígonos de calzada. El semáforo de colores se pinta
           sobre las calles, caminos, carreteras y autopistas; el ancho permite generar el polígono
           cuando la fuente solo trae el eje. Verifica cada tramo para saber si sus datos siguen
           vigentes. Puedes capturar el enlace de Google Maps, importar KML/GeoJSON o cargar la red
-          real de OpenStreetMap.
+          real de OpenStreetMap. Las vialidades descargadas o importadas se guardan en el servidor
+          y quedan disponibles para todos, incluso sin cuenta, al consultar ese municipio.
         </p>
         <details class="panel-blanco u-mb-12">
           <summary><strong><i class="bi bi-question-circle"></i> Cómo usar Google Maps, OSM y los datos locales</strong></summary>
@@ -1626,8 +1643,10 @@
             manuales; marca «Reemplazar todo» solo si quieres descartar el trazado anterior.
           </p>
           <p class="campo-nota">
-            <strong>Semáforo:</strong> verde = buena o sin reportes, amarillo = leve, naranja =
-            regular, rojo = mala y negro = crítica. <strong>Verificada</strong> indica la última
+            <strong>Estado de calles:</strong> gris = sin reportes, verde = sin incidencias activas,
+            amarillo = leve, naranja = regular, rojo = malo y negro = crítico.
+            La cantidad, antigüedad y marca de peligro de las incidencias determinan el color de cada tramo.
+            <strong>Verificada</strong> indica la última
             revisión humana; <strong>Desactualizada</strong> avisa que pasaron más de 180 días.
             Los datos de OpenStreetMap se muestran con atribución a sus colaboradores.
           </p>
@@ -1709,10 +1728,7 @@
       </div>
 
       <div class="admin-panel" id="panel-claves">
-        <div class="panel-aviso-beta">
-          <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-          <p><strong>Función en versión beta.</strong> Puede cambiar o presentar fallos; revisa la información antes de tomar decisiones oficiales.</p>
-        </div>
+        <div class="panel-marca-ok" role="img" aria-label="Panel validado" title="Panel validado"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></div>
         <p class="u-fs-125px u-gris u-m-0 u-max-760 u-lh-145 u-mb-12">
           Una clave cubre uno o varios estados y municipios, puede tener vigencia y usos limitados,
           y se elimina en cualquier momento. Al eliminarla se cierran sus sesiones abiertas.
@@ -1754,10 +1770,7 @@
       </div>
 
       <div class="admin-panel" id="panel-zonas">
-        <div class="panel-aviso-beta">
-          <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-          <p><strong>Función en versión beta.</strong> Puede cambiar o presentar fallos; revisa la información antes de tomar decisiones oficiales.</p>
-        </div>
+        <div class="panel-marca-ok" role="img" aria-label="Panel validado" title="Panel validado"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></div>
         <p class="u-fs-125px u-gris u-mb-12">
           Comunidades (localidades del INEGI) del municipio activo, con sus reportes. Los reportes
           ciudadanos se aceptan en todo el término municipal y quedan asignados a su comunidad
@@ -1940,10 +1953,7 @@
       </div>
 
       <div class="admin-panel" id="panel-solicitudes">
-        <div class="panel-aviso-beta">
-          <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-          <p><strong>Función en versión beta.</strong> Puede cambiar o presentar fallos; revisa la información antes de tomar decisiones oficiales.</p>
-        </div>
+        <div class="panel-marca-ok" role="img" aria-label="Panel validado" title="Panel validado"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></div>
         <p class="u-fs-125px u-gris u-mb-12">
           Solicitudes enviadas desde el formulario público. Al aprobar se crea la cuenta, se
           genera una clave para sus municipios y se envían las credenciales por correo.

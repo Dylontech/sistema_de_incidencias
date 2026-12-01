@@ -173,7 +173,7 @@
  * @property {(ids:string[]) => Promise<Record<string,PreferenciasNotificacion>>} preferenciasDeVarios
  * @property {(usuarioId:string, datos:PreferenciasNotificacion) => Promise<PreferenciasNotificacion>} guardarPreferencias
  * @property {(filtros:FiltrosIncidencias) => Promise<Incidencia[]>} buscarIncidencias
- * @property {(filtros:Object) => Promise<Array<Object>>} puntosIncidencias
+ * @property {(filtros:Object) => Promise<Array<Object>>} puntosIncidencias sinLimite:true es exclusivo de agregaciones internas; conserva filtros de alcance y visibilidad.
  * @property {(filtros:Object) => Promise<Array<Object>>} listarVialidades
  * @property {(id:string) => Promise<Object|null>} vialidadPorId
  * @property {(vialidad:Object) => Promise<Object>} crearVialidad

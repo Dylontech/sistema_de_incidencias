@@ -18,7 +18,6 @@ router.post('/uploads', limiteSubidas, recibirArchivos, uploads.subir);
 router.get('/incidencias', incidencias.listar);
 // Debe ir antes de `/:id`, o «mapa» se interpretaría como un id.
 router.get('/incidencias/mapa', incidencias.mapa);
-router.get('/incidencias/vialidades', incidencias.vialidadesMapa);
 router.get(
   '/incidencias/archivo',
   requierePermiso('ver_incidencias_panel'),

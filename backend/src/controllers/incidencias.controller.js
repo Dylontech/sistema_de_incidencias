@@ -57,10 +57,11 @@ export const mapa = asyncHandler(async (req, res) => {
   res.json(datos);
 });
 
-  /** Condición de vialidades para la capa del mapa. */
+/** Consulta pública de la red compartida de vialidades para la capa del mapa. */
 export const vialidadesMapa = asyncHandler(async (req, res) => {
-  vialidades.exigirAcceso(req.usuario);
-  const datos = await vialidades.condicionVialidades(req.repositorio, req.usuario, {
+  // Sin token se usa un visitante sin autoría: solo ve reportes públicos.
+  const usuario = req.usuario || { rol: 'anonimo' };
+  const datos = await vialidades.condicionVialidades(req.repositorio, usuario, {
     ...filtrosDeQuery(req.query),
     bbox: req.query.bbox || null
   });

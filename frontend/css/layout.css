@@ -80,6 +80,23 @@
 }
 .sidebar.collapsed { transform: translateX(-100%); position: absolute; height: 100%; }
 
+/* Vista limpia: mantiene la barra superior y los controles esenciales. */
+.app.vista-limpia .sidebar,
+.app.vista-limpia .sidebar-backdrop,
+.app.vista-limpia .leaflet-control-zoom,
+.app.vista-limpia .floating-btns > :not([data-action='incidencias:reportar']) {
+  display: none;
+}
+
+.app.vista-limpia .estado-calles-control {
+  left: 12px;
+}
+
+.topbar #btnVistaLimpia[aria-pressed='true'] {
+  background: var(--primario);
+  color: #fff;
+}
+
 /* Fondo oscuro del drawer (solo móvil). El panel queda por encima del mapa. */
 .sidebar-backdrop {
   display: none;
@@ -182,6 +199,42 @@
 }
 
 /* Mapa */
+.sidebar-accesos #btnCallesMenu {
+  grid-column: 1 / -1;
+}
+
+.sidebar-accesos #btnCallesMenu[aria-pressed='true'],
+#btnCallesMapa[aria-pressed='true'] {
+  background: #d4edda;
+  color: #155724;
+}
+
+.estado-calles-control.panel-blanco {
+  position: absolute;
+  top: 12px;
+  left: 52px;
+  z-index: 800;
+  width: min(330px, calc(100% - 110px));
+  padding: 10px;
+}
+
+.estado-calles-leyenda > summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--primario);
+}
+
+.estado-calles-control #legendVialidades {
+  max-height: 35vh;
+  overflow-y: auto;
+}
+
+.estado-calles-reportes {
+  max-height: 180px;
+  overflow-y: auto;
+  padding-left: 20px;
+}
+
 .map-container {
   flex: 1; position: relative; overflow: hidden;
 }
